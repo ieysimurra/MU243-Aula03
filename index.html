@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador Interativo: Música Concreta e Eletrônica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals (Stone, Slate, Muted Terracotta) -->
+    <!-- Application Structure Plan: A single-page application with top navigation to switch between thematic sections (Visão Geral, Raízes, Expansão, Linha do Tempo, Legado, Exercícios, Referências). This non-linear structure allows users to explore concepts based on interest rather than following a rigid lesson plan. Key interactions include a clickable tape manipulation diagram, an interactive ADSR envelope chart powered by Chart.js, a clickable timeline, and interactive exercise answers. This structure was chosen to break down dense academic content into digestible, engaging modules, facilitating comparison and focused learning, while also providing self-assessment and further study resources. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Tape manipulation techniques -> Goal: Explain -> Viz: Clickable HTML/CSS diagram of a tape machine -> Interaction: Click on technique names to reveal descriptions -> Justification: More engaging and visual than a bulleted list. -> Library/Method: Vanilla JS.
+        - Report Info: ADSR Envelope -> Goal: Demonstrate -> Viz: Line Chart -> Interaction: Sliders to control Attack, Decay, Sustain, Release values dynamically update the chart -> Justification: Makes an abstract synthesis concept tangible and interactive. -> Library/Method: Chart.js.
+        - Report Info: Chronological events (composers, works) -> Goal: Organize/Relate -> Viz: Vertical timeline -> Interaction: Click on events to show details in a modal -> Justification: Provides clear historical context and relationship between events. -> Library/Method: HTML/CSS + Vanilla JS.
+        - Report Info: Paris vs. Cologne schools -> Goal: Compare -> Viz: Two-column comparison table -> Interaction: Static display -> Justification: Clear and direct comparison of philosophies. -> Library/Method: HTML/CSS.
+        - Report Info: Key concepts (objet sonore, escuta reduzida) -> Goal: Summarize/Clarify -> Viz: Simple HTML table -> Interaction: Static display -> Justification: Provides a concise overview of core ideas. -> Library/Method: HTML/CSS.
+        - Report Info: Legacy points -> Goal: Highlight/Categorize -> Viz: Text with Unicode icons/emojis -> Interaction: Static display -> Justification: Adds visual interest and quick identification of themes. -> Library/Method: HTML/CSS.
+        - Report Info: Exercises -> Goal: Assess understanding -> Viz: Multiple-choice questions with answer reveal -> Interaction: Click button to show answer/explanation -> Justification: Enables self-assessment and reinforces learning. -> Library/Method: Vanilla JS.
+        - Report Info: References -> Goal: Provide further reading -> Viz: Unordered list of bibliographic entries -> Interaction: Static display -> Justification: Offers academic rigor and pathways for deeper study. -> Library/Method: HTML/CSS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .nav-button { transition: all 0.3s ease; }
+        .nav-button.active { background-color: #B85C38; color: #F8F4F1; }
+        .nav-button:not(.active):hover { background-color: #DDCDBE; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .timeline-item::before { content: ''; position: absolute; left: -1.7rem; top: 50%; transform: translateY(-50%); width: 1.25rem; height: 1.25rem; background-color: #B85C38; border-radius: 9999px; border: 4px solid #F8F4F1; }
+        .modal {
+            transition: opacity 0.3s ease;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+         @media (min-width: 768px) { .chart-container { height: 350px; } }
+        .answer-box { display: none; margin-top: 1rem; padding: 1rem; border-radius: 0.5rem; }
+        .answer-box.correct { background-color: #e6ffe6; border: 1px solid #4CAF50; color: #1e8449; }
+        .answer-box.incorrect { background-color: #ffe6e6; border: 1px solid #f44336; color: #c0392b; }
+    </style>
+</head>
+<body class="bg-[#F8F4F1] text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-5xl font-bold text-slate-900 mb-2">A Revolução Sonora</h1>
+            <p class="text-lg md:text-xl text-slate-600">Um Explorador Interativo da Música Concreta e Eletrônica</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8 sticky top-2 z-10 bg-[#F8F4F1]/80 backdrop-blur-sm py-2 rounded-lg">
+            <button class="nav-button active text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="overview">Visão Geral</button>
+            <button class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="roots">Raízes: Música Concreta</button>
+            <button class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="expansion">Expansão: Música Eletrônica</button>
+            <button class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="timeline">Linha do Tempo</button>
+            <button class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="legacy">Legado e Influência</button>
+            <button class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="exercises">Exercícios de Fixação</button>
+            <button class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full" data-target="references">Referências Bibliográficas</button>
+        </nav>
+
+        <main id="main-content">
+
+            <section id="overview" class="content-section active p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-4 text-slate-900">A Gravação como Matéria-Prima</h2>
+                <p class="mb-6 text-slate-700 leading-relaxed">
+                    Esta aplicação explora a revolução sonora do século XX, quando as vanguardas musicais, impulsionadas pela tecnologia, redefiniram a composição. A Música Concreta e a Música Eletrônica trataram o som não mais como notas em uma partitura, mas como um "objeto" tangível — uma matéria-prima a ser esculpida, moldada e transformada. Aqui, investigamos como essa mudança fundamental de paradigma, liderada por pioneiros como Pierre Schaeffer e Karlheinz Stockhausen, alterou para sempre o que a música poderia ser, fundindo o estúdio, a tecnologia e a arte em uma nova forma de expressão.
+                </p>
+                <div class="bg-stone-100 p-6 rounded-lg">
+                    <h3 class="text-xl font-bold mb-4 text-center text-[#B85C38]">Analogia: A Escultura Sonora</h3>
+                    <div class="grid md:grid-cols-2 gap-6 text-center">
+                        <div>
+                            <p class="text-5xl mb-2">🎨</p>
+                            <h4 class="font-bold text-lg mb-2">O Pintor/Escultor</h4>
+                            <p class="text-slate-600">Utiliza objetos encontrados, pigmentos e materiais brutos. Ele corta, cola, sobrepõe e molda para criar uma nova realidade visual a partir de fragmentos do mundo real.</p>
+                        </div>
+                        <div>
+                            <p class="text-5xl mb-2">🎵</p>
+                            <h4 class="font-bold text-lg mb-2">O Compositor Concreto</h4>
+                            <p class="text-slate-600">Utiliza sons gravados do ambiente — o "objeto sonoro". Ele corta a fita, inverte, altera a velocidade e sobrepõe sons para esculpir uma nova paisagem sonora, desvinculada de sua origem.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="roots" class="content-section p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-2 text-slate-900">Raízes: O Som como Objeto Concreto</h2>
+                 <p class="mb-6 text-slate-700 leading-relaxed">
+                    A Música Concreta, nascida no Studio d'Essai de Paris em 1948, foi a primeira grande manifestação dessa nova filosofia. Liderada por Pierre Schaeffer, essa abordagem partia da premissa radical de que qualquer som gravado do mundo — um trem, uma porta, uma voz — poderia ser a matéria-prima da composição. O foco deslocou-se da abstração da partitura para a manipulação direta e empírica do "objeto sonoro", transformando o estúdio de gravação em um ateliê de escultor.
+                </p>
+
+                <div class="mb-8 bg-stone-100 p-6 rounded-lg">
+                    <h3 class="text-xl font-bold mb-4 text-[#B85C38]">Conceitos Fundamentais</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white rounded-lg shadow-sm text-sm">
+                            <thead>
+                                <tr class="bg-slate-200 text-slate-700">
+                                    <th class="py-2 px-4 text-left">Conceito</th>
+                                    <th class="py-2 px-4 text-left">Descrição</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b border-slate-200">
+                                    <td class="py-2 px-4 font-semibold">Objet Sonore</td>
+                                    <td class="py-2 px-4">O som desvinculado de sua fonte original, tratado como uma entidade autônoma e manipulável, focado em suas qualidades intrínsecas.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-4 font-semibold">Escuta Acousmática</td>
+                                    <td class="py-2 px-4">A prática de ouvir sons sem ver ou identificar suas causas ou fontes, forçando o foco nas qualidades intrínsecas do som (timbre, textura, envelope).</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold mb-4 text-[#B85C38]">O Estúdio como Instrumento: Técnicas de Fita</h3>
+                    <div class="bg-stone-100 rounded-lg p-4 text-center border-2 border-slate-200">
+                         <div class="flex justify-center items-center space-x-4 mb-4 text-4xl">
+                            <span class="bg-slate-300 p-3 rounded-full border-4 border-slate-400">📼</span>
+                            <span class="w-24 h-1 bg-slate-700"></span>
+                            <span class="text-5xl">✂️</span>
+                            <span class="w-24 h-1 bg-slate-700"></span>
+                            <span class="bg-slate-300 p-3 rounded-full border-4 border-slate-400">📼</span>
+                        </div>
+                        <div id="tape-technique-buttons" class="flex flex-wrap justify-center gap-2 mb-4">
+                            <button class="tech-button bg-white px-3 py-1 rounded-full shadow-sm border border-slate-300 hover:bg-slate-200 transition" data-tech="inversion">Inversão</button>
+                            <button class="tech-button bg-white px-3 py-1 rounded-full shadow-sm border border-slate-300 hover:bg-slate-200 transition" data-tech="speed">Variação de Velocidade</button>
+                            <button class="tech-button bg-white px-3 py-1 rounded-full shadow-sm border border-slate-300 hover:bg-slate-200 transition" data-tech="looping">Looping</button>
+                            <button class="tech-button bg-white px-3 py-1 rounded-full shadow-sm border border-slate-300 hover:bg-slate-200 transition" data-tech="splicing">Emenda (Splicing)</button>
+                        </div>
+                        <div id="tape-technique-display" class="p-4 bg-white rounded-md min-h-[100px] text-left">
+                            <p class="text-slate-500">Clique em uma técnica para ver a descrição.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-[#B85C38]">Pioneiros e Obras Essenciais</h3>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-stone-50 p-4 rounded-lg">
+                            <h4 class="font-bold text-lg mb-2">Pierre Schaeffer</h4>
+                            <p class="text-sm text-slate-600 mb-2">O "pai" da Música Concreta. Sua obra seminal questionou a própria definição de música.</p>
+                            <ul class="list-disc list-inside text-sm text-slate-700">
+                                <li><strong class="font-semibold">Cinq Études de Bruits (1948):</strong> Inclui a icônica *Étude aux chemins de fer*, feita com sons de trens.</li>
+                                <li><strong class="font-semibold">Symphonie pour un Homme Seul (1950):</strong> Em colaboração com Pierre Henry, explora os sons do corpo humano.</li>
+                            </ul>
+                        </div>
+                         <div class="bg-stone-50 p-4 rounded-lg">
+                            <h4 class="font-bold text-lg mb-2">Pierre Henry</h4>
+                            <p class="text-sm text-slate-600 mb-2">Colaborador chave de Schaeffer, expandiu a aplicação da técnica para o balé e a narrativa.</p>
+                            <ul class="list-disc list-inside text-sm text-slate-700">
+                                <li><strong class="font-semibold">Orphée (1953):</strong> Partitura para balé que usa sons concretos para recontar o mito de Orfeu.</li>
+                            </ul>
+                        </div>
+                         <div class="bg-stone-50 p-4 rounded-lg">
+                            <h4 class="font-bold text-lg mb-2">Edgard Varèse</h4>
+                            <p class="text-sm text-slate-600 mb-2">Visionário que integrou sons eletrônicos e acústicos, criando "massas sonoras" imersivas.</p>
+                            <ul class="list-disc list-inside text-sm text-slate-700">
+                                <li><strong class="font-semibold">Déserts (1954):</strong> Alterna seções de orquestra com interlúdios de fita magnética.</li>
+                                <li><strong class="font-semibold">Poème Électronique (1958):</strong> Criado para a Feira Mundial de Bruxelas, uma obra espacializada em mais de 350 alto-falantes.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="expansion" class="content-section p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-2 text-slate-900">Expansão: A Síntese da Música Eletrônica</h2>
+                <p class="mb-6 text-slate-700 leading-relaxed">
+                   Enquanto Paris focava nos sons "concretos" do mundo real, um movimento paralelo surgia em Colônia, na Alemanha. A *Elektronische Musik*, liderada por figuras como Karlheinz Stockhausen, adotou uma abordagem oposta: em vez de gravar sons, eles os criavam do zero. Utilizando geradores eletrônicos e princípios seriais rigorosos, buscavam controle total sobre cada parâmetro do som, construindo novas realidades sonoras a partir de ondas senoidais puras.
+                </p>
+
+                <div class="grid md:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-stone-50 p-4 rounded-lg border-l-4 border-[#B85C38]">
+                        <h3 class="font-bold text-lg mb-2">Paris: Musique Concrète</h3>
+                        <p class="text-sm text-slate-600"><strong class="font-semibold">Filosofia:</strong> Empírica, "de baixo para cima". Parte do som gravado e suas qualidades inerentes.</p>
+                        <p class="text-sm text-slate-600"><strong class="font-semibold">Matéria-Prima:</strong> Sons "concretos" do mundo real (naturais e industriais).</p>
+                        <p class="text-sm text-slate-600"><strong class="font-semibold">Método:</strong> Manipulação, montagem, colagem. Foco na "escuta".</p>
+                    </div>
+                    <div class="bg-stone-50 p-4 rounded-lg border-l-4 border-slate-700">
+                        <h3 class="font-bold text-lg mb-2">Colônia: Elektronische Musik</h3>
+                        <p class="text-sm text-slate-600"><strong class="font-semibold">Filosofia:</strong> Racional, "de cima para baixo". Parte de um sistema abstrato (serialismo).</p>
+                        <p class="text-sm text-slate-600"><strong class="font-semibold">Matéria-Prima:</strong> Sons "puros" gerados eletronicamente (ondas senoidais).</p>
+                        <p class="text-sm text-slate-600"><strong class="font-semibold">Método:</strong> Síntese, controle total de parâmetros (altura, duração, timbre).</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-[#B85C38]">Construindo o Som do Zero: Síntese Analógica</h3>
+                    <p class="mb-4 text-slate-700">
+                        A síntese sonora permitiu aos compositores projetar timbres que nunca existiram antes. O controle sobre os blocos de construção do som — osciladores, filtros e envelopes (ADSR) — tornou-se a nova paleta do compositor. Use os controles abaixo para moldar um envelope sonoro e ver como ele se altera visualmente.
+                    </p>
+                    <div class="bg-stone-100 rounded-lg p-6">
+                        <div class="chart-container mb-4">
+                            <canvas id="adsrChart"></canvas>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div>
+                                <label for="attack" class="font-semibold block mb-1">Ataque (A): <span id="attack-val">0.1</span>s</label>
+                                <input type="range" id="attack" min="0.01" max="1" step="0.01" value="0.1" class="w-full">
+                            </div>
+                            <div>
+                                <label for="decay" class="font-semibold block mb-1">Decaimento (D): <span id="decay-val">0.2</span>s</label>
+                                <input type="range" id="decay" min="0.01" max="1" step="0.01" value="0.2" class="w-full">
+                            </div>
+                            <div>
+                                <label for="sustain" class="font-semibold block mb-1">Sustentação (S): <span id="sustain-val">0.6</span></label>
+                                <input type="range" id="sustain" min="0" max="1" step="0.01" value="0.6" class="w-full">
+                            </div>
+                            <div>
+                                <label for="release" class="font-semibold block mb-1">Relaxamento (R): <span id="release-val">0.5</span>s</label>
+                                <input type="range" id="release" min="0.01" max="1" step="0.01" value="0.5" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+            
+            <section id="timeline" class="content-section p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-2 text-slate-900">Linha do Tempo Interativa</h2>
+                 <p class="mb-8 text-slate-700 leading-relaxed">
+                    A evolução da música eletrônica não aconteceu isoladamente. Foi uma rápida sucessão de inovações tecnológicas, manifestos artísticos e obras pioneiras. Esta linha do tempo destaca alguns dos marcos mais importantes que moldaram as primeiras décadas desta revolução sonora. Clique em um evento para saber mais.
+                </p>
+                <div class="relative pl-8 border-l-2 border-slate-200">
+                    <div class="timeline-item mb-8 cursor-pointer" data-title="1909: Manifesto Futurista" data-content="Filippo Tommaso Marinetti publica o 'Manifesto do Futurismo', exaltando a máquina, a velocidade e o ruído da cidade industrial, lançando as bases ideológicas para a inclusão do ruído na música.">
+                        <h3 class="font-bold text-lg">1909: Manifesto Futurista</h3>
+                        <p class="text-sm text-slate-600">O movimento futurista legitima o ruído como material artístico.</p>
+                    </div>
+                     <div class="timeline-item mb-8 cursor-pointer" data-title="1948: Cinq Études de Bruits" data-content="Pierre Schaeffer apresenta seu 'Concert de Bruits' em Paris, incluindo a seminal 'Étude aux chemins de fer'. Este evento marca o nascimento oficial da Musique Concrète, chocando e fascinando o público ao usar sons de trens como música.">
+                        <h3 class="font-bold text-lg">1948: Nascimento da Música Concreta</h3>
+                        <p class="text-sm text-slate-600">Pierre Schaeffer estreia as *Cinq Études de Bruits*.</p>
+                    </div>
+                     <div class="timeline-item mb-8 cursor-pointer" data-title="1951: Estúdio de Colônia" data-content="O Estúdio para Música Eletrônica da Rádio da Alemanha Ocidental (WDR) é fundado em Colônia. Diferente de Paris, seu foco era a geração de sons puramente eletrônicos (*Elektronische Musik*) através da síntese.">
+                        <h3 class="font-bold text-lg">1951: Fundação do Estúdio de Colônia</h3>
+                        <p class="text-sm text-slate-600">Início da *Elektronische Musik* e do foco na síntese.</p>
+                    </div>
+                    <div class="timeline-item mb-8 cursor-pointer" data-title="1954: Studie II & Déserts" data-content="Um ano crucial. Karlheinz Stockhausen compõe 'Studie II', a primeira peça eletrônica publicada, baseada em princípios seriais estritos. Ao mesmo tempo, Edgard Varèse estreia 'Déserts', uma obra visionária que combina uma orquestra ao vivo com seções de música concreta em fita.">
+                        <h3 class="font-bold text-lg">1954: Convergência e Divergência</h3>
+                        <p class="text-sm text-slate-600">Stockhausen lança *Studie II* e Varèse estreia *Déserts*.</p>
+                    </div>
+                    <div class="timeline-item mb-8 cursor-pointer" data-title="1956: Gesang der Jünglinge" data-content="Stockhausen compõe 'Gesang der Jünglinge' (Canto dos Adolescentes), uma obra-prima que funde as abordagens de Paris e Colônia. Ele combina a voz gravada de um menino (concreto) com sons gerados eletronicamente (síntese), unificando os dois mundos.">
+                        <h3 class="font-bold text-lg">1956: A Fusão das Escolas</h3>
+                        <p class="text-sm text-slate-600">Stockhausen une som concreto e eletrônico em *Gesang der Jünglinge*.</p>
+                    </div>
+                    <div class="timeline-item cursor-pointer" data-title="1958: Poème Électronique" data-content="Na Feira Mundial de Bruxelas, Edgard Varèse e o arquiteto Le Corbusier apresentam 'Poème Électronique'. A música, composta por sons concretos e eletrônicos, foi espacializada através de um sistema de mais de 350 alto-falantes dentro do Pavilhão Philips, criando uma experiência arquitetônica e sonora totalmente imersiva.">
+                        <h3 class="font-bold text-lg">1958: Música como Arquitetura</h3>
+                        <p class="text-sm text-slate-600">Varèse e Le Corbusier apresentam o *Poème Électronique*.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="legacy" class="content-section p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-2 text-slate-900">Legado e Influência</h2>
+                <p class="mb-6 text-slate-700 leading-relaxed">
+                   As ideias radicais da Música Concreta e Eletrônica não ficaram confinadas aos estúdios de vanguarda. Elas se infiltraram em quase todos os aspectos da produção musical moderna, muitas vezes de maneiras que não reconhecemos imediatamente. A filosofia de tratar o som como matéria-prima tornou-se a base para o design de som, a produção de música pop e gêneros inteiramente novos.
+                </p>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-stone-50 p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">🎶 Música Eletroacústica</h3>
+                        <p class="text-sm text-slate-600">A descendente direta, combinando sons gravados, instrumentos ao vivo e processamento eletrônico. A "música acusmática" continua a tradição da escuta sem fonte visível.</p>
+                    </div>
+                     <div class="bg-stone-50 p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">🎧 Sampling no Hip-Hop e Pop</h3>
+                        <p class="text-sm text-slate-600">O *sampler* é a realização digital do conceito de Schaeffer. A prática de cortar, repetir (*loop*) e transformar trechos de gravações existentes é a *musique concrète* para as massas.</p>
+                    </div>
+                     <div class="bg-stone-50 p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">🎬 Design de Som (Cinema/Jogos)</h3>
+                        <p class="text-sm text-slate-600">A criação de atmosferas e efeitos sonoros através da manipulação de sons gravados (Foley) e síntese é uma aplicação direta das técnicas pioneiras para construir mundos sonoros.</p>
+                    </div>
+                    <div class="bg-stone-50 p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">🔬 Gêneros Experimentais</h3>
+                        <p class="text-sm text-slate-600">Estilos como Industrial, Noise e Ambient baseiam-se na exploração de texturas, ruídos e paisagens sonoras, ideias que foram primeiramente exploradas por Schaeffer e os futuristas.</p>
+                    </div>
+                     <div class="bg-stone-50 p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">💻 O Estúdio de Gravação Moderno</h3>
+                        <p class="text-sm text-slate-600">Qualquer DAW (Digital Audio Workstation) moderna é um laboratório de música concreta e eletrônica. A edição não-linear, o *time-stretching* e os sintetizadores virtuais são heranças diretas dos *phonogènes* e osciladores.</p>
+                    </div>
+                    <div class="bg-stone-50 p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">⚖️ Debates sobre Autoria</h3>
+                        <p class="text-sm text-slate-600">A facilidade de samplear e reutilizar sons levantou complexas questões legais e éticas sobre direitos autorais e originalidade, um debate que começou com os primeiros cortes na fita magnética.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="exercises" class="content-section p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-4 text-slate-900">Exercícios de Fixação</h2>
+                <p class="mb-6 text-slate-700 leading-relaxed">
+                    Teste seu conhecimento sobre a Música Concreta e Eletrônica com estes exercícios. Tente responder antes de verificar a chave de resposta!
+                </p>
+
+                <div class="mb-8 p-4 bg-stone-100 rounded-lg shadow-sm">
+                    <h3 class="font-bold text-lg mb-2">Questão 1: O que define o "objet sonore" na Música Concreta?</h3>
+                    <ul class="list-disc list-inside text-slate-700 mb-4">
+                        <li>A) Um som que imita perfeitamente um instrumento acústico.</li>
+                        <li>B) Um som desvinculado de sua fonte original, tratado como entidade autônoma.</li>
+                        <li>C) Um som gerado exclusivamente por sintetizadores eletrônicos.</li>
+                        <li>D) Um som que possui altura definida e harmonia tradicional.</li>
+                    </ul>
+                    <button class="show-answer-btn bg-[#B85C38] text-white px-4 py-2 rounded-full font-semibold hover:bg-opacity-90 transition" data-question="q1">Mostrar Resposta</button>
+                    <div class="answer-box" id="answer-q1">
+                        <p class="font-bold text-green-700">Resposta Correta: B</p>
+                        <p class="text-sm text-slate-700 mt-2">
+                            **Comentário:** O conceito de *objet sonore*, introduzido por Pierre Schaeffer, é central para a Música Concreta. Ele se refere à ideia de que um som, uma vez gravado, pode ser isolado de seu contexto original e manipulado como um material musical em si, independentemente de sua fonte. Isso permitiu que ruídos e sons do cotidiano se tornassem elementos composicionais legítimos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mb-8 p-4 bg-stone-100 rounded-lg shadow-sm">
+                    <h3 class="font-bold text-lg mb-2">Questão 2: Qual a principal distinção entre a abordagem da Escola de Paris (Musique Concrète) e a Escola de Colônia (Elektronische Musik) em suas origens?</h3>
+                    <ul class="list-disc list-inside text-slate-700 mb-4">
+                        <li>A) Paris usava instrumentos acústicos, Colônia usava apenas voz.</li>
+                        <li>B) Paris focava em sons gravados, Colônia em sons gerados eletronicamente.</li>
+                        <li>C) Paris era serialista, Colônia era aleatória.</li>
+                        <li>D) Paris ignorava o timbre, Colônia focava apenas na melodia.</li>
+                    </ul>
+                    <button class="show-answer-btn bg-[#B85C38] text-white px-4 py-2 rounded-full font-semibold hover:bg-opacity-90 transition" data-question="q2">Mostrar Resposta</button>
+                    <div class="answer-box" id="answer-q2">
+                        <p class="font-bold text-green-700">Resposta Correta: B</p>
+                        <p class="text-sm text-slate-700 mt-2">
+                            **Comentário:** A Escola de Paris, com Pierre Schaeffer, baseava-se na manipulação de sons "concretos" (gravados do ambiente). A Escola de Colônia, com Karlheinz Stockhausen, concentrava-se na síntese de sons a partir do zero, usando geradores eletrônicos (ondas senoidais, ruídos), buscando um controle total sobre os parâmetros sonoros.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mb-8 p-4 bg-stone-100 rounded-lg shadow-sm">
+                    <h3 class="font-bold text-lg mb-2">Questão 3: Qual técnica de manipulação de fita altera a altura e a duração de um som simultaneamente?</h3>
+                    <ul class="list-disc list-inside text-slate-700 mb-4">
+                        <li>A) Looping</li>
+                        <li>B) Inversão</li>
+                        <li>C) Emenda (Splicing)</li>
+                        <li>D) Variação de Velocidade</li>
+                    </ul>
+                    <button class="show-answer-btn bg-[#B85C38] text-white px-4 py-2 rounded-full font-semibold hover:bg-opacity-90 transition" data-question="q3">Mostrar Resposta</button>
+                    <div class="answer-box" id="answer-q3">
+                        <p class="font-bold text-green-700">Resposta Correta: D</p>
+                        <p class="text-sm text-slate-700 mt-2">
+                            **Comentário:** A variação da velocidade de reprodução da fita magnética era uma técnica fundamental. Aumentar a velocidade resultava em um som mais agudo e mais curto, enquanto diminuir a velocidade produzia um som mais grave e mais longo, demonstrando a relação intrínseca entre altura e duração na fita analógica.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="references" class="content-section p-4 md:p-6 bg-white rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold mb-4 text-slate-900">Referências Bibliográficas</h2>
+                <p class="mb-6 text-slate-700 leading-relaxed">
+                    Para aprofundar seus estudos sobre a Música Concreta e Eletrônica, consulte as seguintes referências:
+                </p>
+
+                <div class="mb-8">
+                    <h3 class="font-bold text-lg mb-2 text-[#B85C38]">Obras Clássicas e Canônicas</h3>
+                    <ul class="list-disc list-inside text-slate-700 text-sm leading-relaxed">
+                        <li>SCHAEFFER, Pierre. *Traité des objets musicaux*. Seuil, 1966. (A obra fundamental de Schaeffer, essencial para compreender o conceito de *objet sonore* e a filosofia da Música Concreta).</li>
+                        <li>STOCKHAUSEN, Karlheinz. *Studie II*. 1954. (Uma das primeiras e mais influentes composições puramente eletrônicas, acompanhada de sua partitura detalhada).</li>
+                    </ul>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="font-bold text-lg mb-2 text-[#B85C38]">Artigos e Recursos Online</h3>
+                    <ul class="list-disc list-inside text-slate-700 text-sm leading-relaxed">
+                        <li>BRITANNICA. *Electronic Music*. Disponível em: [https://www.britannica.com/art/electronic-music](https://www.britannica.com/art/electronic-music). (Visão geral abrangente sobre a música eletrônica).</li>
+                        <li>FUTURELEARN. *English Electronic Music: Delve into the Digital Archives*. Disponível em: [https://www.futurelearn.com/info/courses/english-electronic-music-delve-into-the-digital-archives/0/steps/359629](https://www.futurelearn.com/info/courses/english-electronic-music-delve-into-the-digital-archives/0/steps/359629). (Recurso online com insights sobre a música eletrônica).</li>
+                        <li>NATIVE INSTRUMENTS. *Music Synthesis 101*. Disponível em: [https://blog.native-instruments.com/music-synthesis-101/](https://blog.native-instruments.com/music-synthesis-101/). (Introdução à síntese musical).</li>
+                        <li>RESEARCHGATE. *Pierre Schaeffer in front of a Phonogene, one of the special tape recorders designed for*. Disponível em: [https://www.researchgate.net/figure/Pierre-Schaeffer-in-front-of-a-Phonogene-one-of-the-special-tape-recorders-designed-for_fig1_30049599](https://www.researchgate.net/figure/Pierre-Schaeffer-in-front-of-a-Phonogene-one-of-the-special-tape-recorders-designed-for_fig1_30049599). (Imagem e contexto sobre os Phonogènes).</li>
+                        <li>SFU. *Sound Object*. Disponível em: [https://www.sfu.ca/sonic-studio-webdav/handbook/Sound_Object.html](https://www.sfu.ca/sonic-studio-webdav/handbook/Sound_Object.html). (Exploração do conceito de objeto sonoro).</li>
+                        <li>SCHOLARWORKS UARK. *A History of Musique Concrete and Ulysses*. Disponível em: [https://scholarworks.uark.edu/cgi/viewcontent.cgi?article=1771&context=etd](https://scholarworks.uark.edu/cgi/viewcontent.cgi?article=1771&context=etd). (História da Música Concreta e suas relações).</li>
+                        <li>WIKIPEDIA. *Musique concrète*. Disponível em: [https://en.wikipedia.org/wiki/Musique_concr%C3%A8te](https://en.wikipedia.org/wiki/Musique_concr%C3%A8te). (Artigo enciclopédico sobre Música Concreta).</li>
+                        <li>WIKIPEDIA. *Noise music*. Disponível em: [https://en.wikipedia.org/wiki/Noise_music](https://en.wikipedia.org/wiki/Noise_music). (Artigo sobre a música noise e suas origens).</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+
+    </div>
+    
+    <!-- Modal -->
+    <div id="timeline-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-lg w-full transform -translate-y-10 transition-transform duration-300">
+            <h3 id="modal-title" class="text-xl font-bold mb-2 text-slate-900"></h3>
+            <p id="modal-content" class="text-slate-700 mb-4"></p>
+            <button id="modal-close" class="bg-[#B85C38] text-white px-4 py-2 rounded-full font-semibold hover:bg-opacity-90 transition">Fechar</button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const navButtons = document.querySelectorAll('.nav-button');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    const targetId = button.dataset.target;
+                    contentSections.forEach(section => {
+                        if (section.id === targetId) {
+                            section.classList.add('active');
+                        } else {
+                            section.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            const tapeTechButtons = document.querySelectorAll('.tech-button');
+            const tapeTechDisplay = document.getElementById('tape-technique-display');
+            const tapeTechDescriptions = {
+                inversion: {
+                    title: 'Inversão',
+                    text: 'Tocar a fita magnética ao contrário. Isso reverte o envelope natural do som, fazendo com que o decaimento venha antes do ataque, criando texturas e timbres de "sucção" incomuns.'
+                },
+                speed: {
+                    title: 'Variação de Velocidade',
+                    text: 'Alterar a velocidade de reprodução da fita. Aumentar a velocidade eleva a altura (pitch) e encurta a duração, enquanto diminuir a velocidade abaixa a altura e aumenta a duração.'
+                },
+                looping: {
+                    title: 'Looping',
+                    text: 'Emendar as duas pontas de um pedaço de fita para criar um ciclo contínuo. Isso permite a criação de padrões rítmicos, ostinatos ou texturas sonoras estáticas e repetitivas.'
+                },
+                splicing: {
+                    title: 'Emenda (Splicing)',
+                    text: 'O ato de cortar fisicamente a fita e colar diferentes segmentos. Esta foi a base da edição de áudio, permitindo a criação de colagens sonoras, a remoção de partes indesejadas e a justaposição abrupta de sons.'
+                }
+            };
+
+            tapeTechButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const techId = button.dataset.tech;
+                    const content = tapeTechDescriptions[techId];
+                    tapeTechDisplay.innerHTML = `<h4 class="font-bold mb-1">${content.title}</h4><p class="text-sm text-slate-700">${content.text}</p>`;
+                });
+            });
+
+            const ctx = document.getElementById('adsrChart').getContext('2d');
+            let adsrChart;
+            
+            const attackSlider = document.getElementById('attack');
+            const decaySlider = document.getElementById('decay');
+            const sustainSlider = document.getElementById('sustain');
+            const releaseSlider = document.getElementById('release');
+
+            function getAdsrData() {
+                const attack = parseFloat(attackSlider.value);
+                const decay = parseFloat(decaySlider.value);
+                const sustain = parseFloat(sustainSlider.value);
+                const release = parseFloat(releaseSlider.value);
+
+                document.getElementById('attack-val').textContent = attack.toFixed(2);
+                document.getElementById('decay-val').textContent = decay.toFixed(2);
+                document.getElementById('sustain-val').textContent = sustain.toFixed(2);
+                document.getElementById('release-val').textContent = release.toFixed(2);
+                
+                const totalTime = attack + decay + 1 + release;
+                
+                return {
+                    labels: [0, attack, attack + decay, attack + decay + 1, totalTime],
+                    data: [0, 1, sustain, sustain, 0]
+                };
+            }
+
+            function createOrUpdateChart() {
+                const { labels, data } = getAdsrData();
+                if (adsrChart) {
+                    adsrChart.data.labels = labels;
+                    adsrChart.data.datasets[0].data = data;
+                    adsrChart.update();
+                } else {
+                    adsrChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Envelope ADSR',
+                                data: data,
+                                fill: true,
+                                backgroundColor: 'rgba(184, 92, 56, 0.2)',
+                                borderColor: 'rgba(184, 92, 56, 1)',
+                                borderWidth: 2,
+                                pointBackgroundColor: 'rgba(184, 92, 56, 1)',
+                                tension: 0.1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 1.1,
+                                    title: { display: true, text: 'Amplitude' }
+                                },
+                                x: {
+                                    title: { display: true, text: 'Tempo' },
+                                    type: 'linear'
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { enabled: false }
+                            }
+                        }
+                    });
+                }
+            }
+
+            [attackSlider, decaySlider, sustainSlider, releaseSlider].forEach(slider => {
+                slider.addEventListener('input', createOrUpdateChart);
+            });
+            
+            createOrUpdateChart();
+
+            const timelineItems = document.querySelectorAll('.timeline-item');
+            const modal = document.getElementById('timeline-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            const modalClose = document.getElementById('modal-close');
+            const modalContainer = modal.querySelector('div');
+
+            timelineItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    modalTitle.textContent = item.dataset.title;
+                    modalContent.textContent = item.dataset.content;
+                    modal.classList.remove('opacity-0', 'pointer-events-none');
+                    modalContainer.classList.remove('-translate-y-10');
+                });
+            });
+
+            function closeModal() {
+                 modal.classList.add('opacity-0', 'pointer-events-none');
+                 modalContainer.classList.add('-translate-y-10');
+            }
+
+            modalClose.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if(e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            const showAnswerButtons = document.querySelectorAll('.show-answer-btn');
+            showAnswerButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const questionId = button.dataset.question;
+                    const answerBox = document.getElementById(`answer-${questionId}`);
+                    if (answerBox.style.display === 'block') {
+                        answerBox.style.display = 'none';
+                        button.textContent = 'Mostrar Resposta';
+                    } else {
+                        answerBox.style.display = 'block';
+                        button.textContent = 'Esconder Resposta';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
